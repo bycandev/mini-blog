@@ -4,14 +4,32 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Mini Blog</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Üst alan: ortada blog adı, altında kullanıcı (menü çubuğu yok) -->
+  <!-- Üst alan: logo manşeti (ortada) ve altında kullanıcı. Menü çubuğu yok. -->
   <header class="ust">
-    <a href="#/" class="logo">Mini Blog</a>
+    <a href="#/" class="manset" aria-label="Mini Blog ana sayfa">
+      <!-- Logo: gradient kare + M harfi + yanıp sönen imleç (logo.svg ile aynı) -->
+      <svg class="manset-logo" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+        <defs>
+          <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#2563eb" />
+            <stop offset="1" stop-color="#7c3aed" />
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" rx="16" fill="url(#lg)" />
+        <path d="M14 45V20l13 14 13-14v25" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+        <rect class="imlec" x="46" y="27" width="4.5" height="18" rx="2.25" fill="#fff" opacity="0.7" />
+      </svg>
+      <span class="manset-yazi">
+        <span class="manset-ad">Mini<span class="gradient">Blog</span></span>
+        <span class="manset-slogan">Yaz. Paylaş. Kodunu göster.</span>
+      </span>
+    </a>
     <div id="menuSag" class="kullanici-alani"></div>
   </header>
 

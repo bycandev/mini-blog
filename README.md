@@ -11,6 +11,8 @@ Nesne Tabanlı Programlama dersi proje ödevidir.
 - **Profil sayfası:** profil resmi ekleme/değiştirme/kaldırma, boşluklu **tam ad** yazabilme (giriş yine kullanıcı adıyla) ve kullanıcının kendi yazıları.
 - Yazı **ekleme, düzenleme ve silme** (düzenleme/silme profil sayfasından, sadece yazının sahibi).
 - Yazılara yatay **kapak resmi** eklenebilir.
+- **Akışta kısa kartlar:** kapak, başlık, kısa özet ve yazar görünür; karta tıklayınca yazının tamamı açılır.
+- **Kod blokları:** yazıda ```js ... ``` ile kod bloğu (dil etiketi ve Kopyala butonlu), `satır içi kod` için tek ters tırnak kullanılır.
 - Yazıdaki `http://` ve `https://` adresleri tıklanabilir link olur.
 - Yazılara **beğeni / beğenmeme** (her kullanıcının bir yazıda tek oyu vardır, tekrar basınca geri alınır).
 - Yazıları herkes okuyabilir, yazı yazmak ve oy vermek için giriş gerekir.

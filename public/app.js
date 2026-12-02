@@ -56,14 +56,37 @@ function avatarCiz(ad, resimVar, boyut, kullaniciAdi) {
     ad[0].toLocaleUpperCase("tr"));
 }
 
-// Metindeki http/https adreslerini tıklanabilir link yapar.
-function linkliMetin(metin) {
+// Düz metni çizer: `satır içi kod` ve http/https adresleri (tıklanabilir link) işlenir.
+function metinCiz(metin) {
   const kutu = el("p", { class: "metin" });
-  metin.split(/(https?:\/\/[^\s]+)/g).forEach((parca, i) => {
-    if (i % 2 === 0) return kutu.append(parca); // çift sıralar normal metin, tek sıralar adres
+  metin.split(/(`[^`\n]+`|https?:\/\/[^\s`]+)/g).forEach((parca, i) => {
+    if (i % 2 === 0) return kutu.append(parca); // çift sıralar normal metin, tek sıralar özel parça
+    if (parca.startsWith("`")) return kutu.append(el("code", { class: "satir-kod" }, parca.slice(1, -1)));
     const noktalama = (parca.match(/[.,;:!?)\]]+$/) || [""])[0]; // cümle sonu işaretini linke katma
     const adres = parca.slice(0, parca.length - noktalama.length);
     kutu.append(el("a", { href: adres, target: "_blank", rel: "noopener noreferrer nofollow" }, adres), noktalama);
+  });
+  return kutu;
+}
+
+// Yazı içeriğini çizer. ```dil ... ``` arasındaki kısımlar kod bloğu olur (kopyala butonlu).
+function icerikCiz(icerik) {
+  const kutu = el("div", { class: "icerik" });
+  icerik.split(/```([\w+#-]*)\n?([\s\S]*?)```/g).forEach((parca, i, hepsi) => {
+    // split sonucu: [metin, dil, kod, metin, dil, kod, ..., metin]
+    if (i % 3 === 0) { if (parca.trim()) kutu.append(metinCiz(parca.trim())); return; }
+    if (i % 3 === 1) return; // dil adı, kod parçasıyla birlikte işlenir
+    const kod = parca.replace(/\n$/, "");
+    const dil = hepsi[i - 1];
+    const kopyala = el("button", { class: "kopyala", type: "button" }, "Kopyala");
+    kopyala.onclick = async () => {
+      try { await navigator.clipboard.writeText(kod); kopyala.textContent = "Kopyalandı ✓"; }
+      catch { kopyala.textContent = "Kopyalanamadı"; }
+      setTimeout(() => (kopyala.textContent = "Kopyala"), 1500);
+    };
+    kutu.append(el("div", { class: "kod-blok" },
+      el("div", { class: "kod-ust" }, el("span", {}, dil || "kod"), kopyala),
+      el("pre", {}, el("code", {}, kod))));
   });
   return kutu;
 }
@@ -197,41 +220,72 @@ async function girisSayfasi(mod = "giris", mesaj = "") {
 
 // ---------- Sayfa: akış ----------
 
-function yaziKarti(y) {
-  const kart = el("article", { class: "kart yazi" });
+// Akıştaki kısa kart: kapak, başlık, özet, yazar. Tıklayınca yazının tamamı açılır.
+function akisKarti(y) {
+  return el("a", { class: "kart yazi yazi-kart", href: "#/yazi/" + y._id },
+    y.kapakVar && el("div", { class: "kapak-kutu" }, el("img", { class: "kapak", alt: "", loading: "lazy", src: `/api/yazilar/${y._id}/kapak` })),
+    el("div", { class: "yazi-ic" },
+      el("h3", {}, y.baslik),
+      el("p", { class: "ozet" }, y.ozet),
+      el("div", { class: "yazar" },
+        avatarCiz(y.yazarAd, y.yazarAvatarVar, 28, y.yazar),
+        el("span", { class: "yazar-ad" }, y.yazarAd),
+        el("span", { class: "nokta" }, "·"), tarihYaz(y.tarih)),
+      el("div", { class: "alt-satir" },
+        el("span", { class: "bilgi" }, `${y.okumaDk} dk okuma · 👍 ${y.begeni} · 👎 ${y.dislike}`),
+        el("span", { class: "devam" }, "Devamını oku →"))));
+}
 
-  // Beğen / beğenme: aynı butona tekrar basınca oy geri alınır
-  const oyDugmesi = (tur, simge, sayi) =>
+async function akisSayfasi() {
+  const liste = await api("/api/yazilar");
+  sayfa.append(el("div", { class: "satir ara" },
+    el("h2", { class: "baslik-cizgi" }, "Yazılar"),
+    token && el("button", { onclick: () => (location.hash = "#/yaz") }, "Yeni yazı")));
+  if (liste.length === 0) sayfa.append(el("p", { class: "bilgi" }, "Henüz yazı yok."));
+  liste.forEach((y) => sayfa.append(akisKarti(y)));
+}
+
+// ---------- Sayfa: tek yazı (tamamı) ----------
+
+// Beğen / beğenme: aynı butona tekrar basınca oy geri alınır
+function oylarCiz(y) {
+  const dugme = (tur, simge, sayi) =>
     el("button", {
       class: "oy" + (y.benimOyum === tur ? " secili-" + tur : ""),
       onclick: async () => {
         if (!token) { location.hash = "#/giris"; return; }
         try {
           const yeni = await api(`/api/yazilar/${y._id}/oy`, "POST", { oy: y.benimOyum === tur ? null : tur });
-          kart.replaceWith(yaziKarti(yeni));
+          kutu.replaceWith(oylarCiz(yeni));
         } catch (err) { alert(err.message); }
       },
     }, `${simge} ${sayi}`);
-
-  kart.append(
-    y.kapakVar && el("img", { class: "kapak", alt: "", src: `/api/yazilar/${y._id}/kapak` }),
-    el("div", { class: "yazi-ic" },
-      el("h3", {}, y.baslik),
-      el("div", { class: "yazar" }, avatarCiz(y.yazarAd, y.yazarAvatarVar, 28, y.yazar), `${y.yazarAd} · ${tarihYaz(y.tarih)}`),
-      linkliMetin(y.icerik),
-      el("div", { class: "oylar" }, oyDugmesi("begeni", "👍", y.begeni), oyDugmesi("dislike", "👎", y.dislike))
-    )
-  );
-  return kart;
+  const kutu = el("div", { class: "oylar" }, dugme("begeni", "👍", y.begeni), dugme("dislike", "👎", y.dislike));
+  return kutu;
 }
 
-async function akisSayfasi() {
-  const liste = await api("/api/yazilar");
-  sayfa.append(el("div", { class: "satir ara" },
-    el("h2", {}, "Yazılar"),
-    token && el("button", { onclick: () => (location.hash = "#/yaz") }, "Yeni yazı")));
-  if (liste.length === 0) sayfa.append(el("p", { class: "bilgi" }, "Henüz yazı yok."));
-  liste.forEach((y) => sayfa.append(yaziKarti(y)));
+async function yaziSayfasi(id) {
+  const y = await api("/api/yazilar/" + id);
+  sayfa.append(el("article", { class: "kart yazi tam-yazi" },
+    y.kapakVar && el("img", { class: "kapak", alt: "", src: `/api/yazilar/${y._id}/kapak` }),
+    el("div", { class: "yazi-ic" },
+      el("a", { href: "#/", class: "geri" }, "← Tüm yazılar"),
+      el("h1", { class: "yazi-baslik" }, y.baslik),
+      el("div", { class: "yazar" },
+        avatarCiz(y.yazarAd, y.yazarAvatarVar, 36, y.yazar),
+        el("div", {}, el("div", { class: "yazar-ad" }, y.yazarAd),
+          el("div", { class: "bilgi" }, `${tarihYaz(y.tarih)} · ${y.okumaDk} dk okuma`))),
+      icerikCiz(y.icerik),
+      el("div", { class: "satir ara", style: "margin:18px 0 0" },
+        oylarCiz(y),
+        ben && ben.kullaniciAdi === y.yazar && el("button", { class: "ikincil kucuk", onclick: () => (location.hash = "#/yaz/" + y._id) }, "Düzenle")))));
+}
+
+// ---------- Sayfa: tek yazı (tüm içerik) ----------
+
+async function yaziDetaySayfasi(id) {
+  const y = await api("/api/yazilar/" + id);
+  sayfa.append(el("a", { href: "#/", class: "geri" }, "← Tüm yazılar"), yaziKarti(y, true));
 }
 
 // ---------- Sayfa: profil ve yazılarım ----------
@@ -295,7 +349,7 @@ async function profilSayfasi() {
     sayfa.append(el("article", { class: "kart yazilarim-satir" },
       y.kapakVar && el("img", { class: "kucuk-kapak", alt: "", src: `/api/yazilar/${y._id}/kapak` }),
       el("div", { class: "bilgi-kutu" },
-        el("h3", {}, y.baslik),
+        el("h3", {}, el("a", { href: "#/yazi/" + y._id, class: "baslik-link" }, y.baslik)),
         el("div", { class: "bilgi" }, `${tarihYaz(y.tarih)} · 👍 ${y.begeni} · 👎 ${y.dislike}`)),
       el("div", { class: "satir" },
         el("button", { class: "ikincil kucuk", onclick: () => (location.hash = "#/yaz/" + y._id) }, "Düzenle"),
@@ -321,7 +375,17 @@ async function yazSayfasi(id) {
   // kapak: undefined = değişmedi, null = kaldırıldı, metin = yeni resim (data URL)
   let kapak;
   const baslik = el("input", { placeholder: "Başlık", value: yazi ? yazi.baslik : "" });
-  const icerik = el("textarea", { class: "buyuk", placeholder: "Yazını buraya yaz... (http:// ile başlayan adresler link olur)" });
+  const icerik = el("textarea", { class: "buyuk", placeholder: "Yazını buraya yaz...\n\nhttp:// ile başlayan adresler link olur.\nKod için ``` ile başlayıp ``` ile bitir, satır içi kod için `böyle` yaz." });
+
+  // İmlecin olduğu yere ```dil ... ``` iskeletini ekler
+  function kodBlogunuEkle() {
+    const bas = icerik.selectionStart, son = icerik.selectionEnd;
+    const secili = icerik.value.slice(bas, son);
+    const ekle = "\n```js\n" + secili + "\n```\n";
+    icerik.value = icerik.value.slice(0, bas) + ekle + icerik.value.slice(son);
+    icerik.focus();
+    icerik.selectionStart = icerik.selectionEnd = bas + 7 + secili.length; // imleç kodun sonunda
+  }
   icerik.value = yazi ? yazi.icerik : "";
   const onizleme = el("img", { class: "kapak-onizleme", alt: "" });
   const dosya = el("input", { type: "file", accept: "image/*", style: "display:none" });
@@ -349,8 +413,11 @@ async function yazSayfasi(id) {
       dosya,
       el("button", { class: "ikincil kucuk", onclick: () => dosya.click() }, "Resim seç"),
       el("button", { class: "ikincil kucuk", onclick: () => { kapak = null; onizlemeyiGuncelle(); } }, "Resmi kaldır")),
+    el("div", { class: "satir", style: "margin-bottom:8px" },
+      el("button", { class: "ikincil kucuk", type: "button", onclick: kodBlogunuEkle }, "{ } Kod bloğu ekle"),
+      el("span", { class: "bilgi" }, "Dil adını (js, python, html...) ``` işaretinden sonra değiştirebilirsin")),
     icerik,
-    el("div", { class: "satir" },
+    el("div", { class: "satir", style: "margin-top:10px" },
       el("button", {
         onclick: async () => {
           const govde = { baslik: baslik.value, icerik: icerik.value };
@@ -379,6 +446,7 @@ async function yonlendir() {
     if (sayfaAdi === "giris") await girisSayfasi();
     else if (sayfaAdi === "profil") await profilSayfasi();
     else if (sayfaAdi === "yaz") await yazSayfasi(id);
+    else if (sayfaAdi === "yazi") await yaziSayfasi(id);
     else await akisSayfasi();
   } catch (err) {
     sayfa.append(el("p", { class: "hata" }, err.message));

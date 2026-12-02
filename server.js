@@ -88,7 +88,14 @@ function denemeHakki(ad) {
 
 // Veritabanındaki yazıyı arayüzün kullanacağı hâle getirir
 // (beğenenlerin listesi yerine sayıları, kapak resmi yerine var/yok bilgisi gönderilir).
-async function yazilariHazirla(liste, kullanici) {
+// Akışta tam metin yerine kısa özet gösterilir: kod blokları atılır, ilk 140 karakter alınır.
+function ozetle(icerik) {
+  const duz = icerik.replace(/```[\s\S]*?```/g, " ").replace(/`/g, "").replace(/\s+/g, " ").trim();
+  return duz.length > 140 ? duz.slice(0, 140).trimEnd() + "…" : duz;
+}
+
+// tam=true ise yazının tüm içeriği de gönderilir (yazı sayfası ve düzenleme için).
+async function yazilariHazirla(liste, kullanici, tam = false) {
   const idler = [...new Set(liste.map((y) => y.yazarId))].map((id) => new ObjectId(id));
   const yazarlar = await kullanicilar.find({ _id: { $in: idler } }, { projection: { avatarVar: 1, gorunenAd: 1 } }).toArray();
   const avatarluYazarlar = new Set(yazarlar.filter((u) => u.avatarVar).map((u) => u._id.toString()));
@@ -103,7 +110,9 @@ async function yazilariHazirla(liste, kullanici) {
     return {
       _id: y._id,
       baslik: y.baslik,
-      icerik: y.icerik,
+      ...(tam ? { icerik: y.icerik } : {}),
+      ozet: ozetle(y.icerik),
+      okumaDk: Math.max(1, Math.round(y.icerik.split(/\s+/).length / 200)), // dakikada ~200 kelime
       kapakVar: !!y.kapakVar,
       yazar: y.yazar, // kullanıcı adı (sahiplik kontrolü için)
       yazarAd: gorunenAdlar.get(y.yazarId) || y.yazar, // ekranda gösterilen tam ad
@@ -246,7 +255,7 @@ app.get("/api/yazilar/:id", girisOpsiyonel, async (req, res) => {
   if (!gecerliId(req.params.id)) return res.status(400).json({ hata: "Geçersiz id." });
   const y = await yazilar.findOne({ _id: new ObjectId(req.params.id) }, LISTE_ALANLARI);
   if (!y) return res.status(404).json({ hata: "Yazı bulunamadı." });
-  res.json((await yazilariHazirla([y], req.kullanici))[0]);
+  res.json((await yazilariHazirla([y], req.kullanici, true))[0]);
 });
 
 // Kapak resmi
@@ -331,7 +340,7 @@ app.post("/api/yazilar/:id/oy", girisGerekli, async (req, res) => {
   if (oy === "dislike") await yazilar.updateOne({ _id }, { $addToSet: { dislikeEdenler: uid } });
 
   const y = await yazilar.findOne({ _id }, LISTE_ALANLARI);
-  res.json((await yazilariHazirla([y], req.kullanici))[0]);
+  res.json((await yazilariHazirla([y], req.kullanici, true))[0]);
 });
 
 // ---------- Hatalar ----------

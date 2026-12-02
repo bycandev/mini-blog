@@ -12,12 +12,48 @@ body {
 h1, h2, h3 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 a { color: #60a5fa; }
 
-/* Üst alan: menü çubuğu yok, her şey ortada */
-.ust { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 16px 8px; text-align: center; }
-.logo {
-  font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 2rem; text-decoration: none;
+/* Üst alan: menü çubuğu yok, logo manşeti ve kullanıcı ortada */
+.ust { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24px 16px 4px; text-align: center; }
+
+/* Logo manşeti: buzlu cam kart, gradient parıltı ve ince ızgara deseni */
+.manset {
+  position: relative; overflow: hidden; width: 100%; max-width: 760px;
+  display: flex; align-items: center; justify-content: center; gap: 20px;
+  padding: 34px 24px; border-radius: 20px; text-decoration: none; color: #fff;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(37, 99, 235, 0.45), transparent 55%),
+    radial-gradient(circle at 92% 100%, rgba(124, 58, 237, 0.45), transparent 55%),
+    rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 10px 40px rgba(37, 99, 235, 0.15);
+}
+.manset::before { /* ince ızgara deseni, kenarlara doğru siliniyor */
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+}
+.manset::after { /* köşedeki dekoratif kod işareti */
+  content: "</>"; position: absolute; right: 18px; top: 12px;
+  font: 700 1.1rem ui-monospace, Consolas, monospace; color: rgba(255, 255, 255, 0.18);
+}
+.manset-logo { position: relative; flex: none; filter: drop-shadow(0 6px 18px rgba(124, 58, 237, 0.55)); }
+.manset-yazi { position: relative; display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.manset-ad { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: clamp(2rem, 8vw, 3.2rem); line-height: 1; letter-spacing: -0.03em; }
+.manset-ad .gradient {
+  margin-left: 0.12em;
   background: linear-gradient(90deg, #2563eb, #7c3aed); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
+.manset-slogan { margin-top: 8px; font-size: 0.95rem; color: #94a3b8; letter-spacing: 0.02em; }
+.imlec { animation: yanipSon 1.1s steps(1) infinite; }
+@keyframes yanipSon { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .imlec { animation: none; } }
+@media (max-width: 480px) { .manset { flex-direction: column; gap: 12px; } .manset-yazi { align-items: center; text-align: center; } }
+
 .kullanici-alani { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
 .profil-link { display: flex; align-items: center; gap: 8px; text-decoration: none; color: #e2e8f0; font-weight: 500; }
 
@@ -65,6 +101,57 @@ button.kucuk { padding: 6px 12px; font-size: 0.9rem; }
   border-radius: 50%; font-weight: 700; color: #fff;
   background: linear-gradient(135deg, #2563eb, #7c3aed);
 }
+
+/* Sayfa geçişinde yumuşak belirme */
+@keyframes belir { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+#sayfa > * { animation: belir 0.35s ease both; }
+#sayfa > *:nth-child(2) { animation-delay: 0.05s; }
+#sayfa > *:nth-child(3) { animation-delay: 0.1s; }
+#sayfa > *:nth-child(n+4) { animation-delay: 0.15s; }
+
+/* Akıştaki kısa kart (tamamı tıklanabilir) */
+.yazi-kart { display: block; color: inherit; text-decoration: none; transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s; }
+.yazi-kart:hover {
+  transform: translateY(-4px); border-color: rgba(124, 58, 237, 0.6);
+  box-shadow: 0 12px 32px rgba(37, 99, 235, 0.2), 0 0 0 1px rgba(37, 99, 235, 0.3);
+}
+.kapak-kutu { overflow: hidden; }
+.kapak-kutu .kapak { transition: transform 0.4s; }
+.yazi-kart:hover .kapak { transform: scale(1.05); }
+.ozet { color: #cbd5e1; line-height: 1.6; margin: 0 0 14px; overflow-wrap: anywhere; }
+.alt-satir { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; gap: 8px; flex-wrap: wrap; }
+.devam { font-weight: 500; background: linear-gradient(90deg, #60a5fa, #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.yazi-kart:hover .devam { letter-spacing: 0.02em; }
+.nokta { opacity: 0.5; }
+.yazar-ad { color: #e2e8f0; font-weight: 500; }
+.baslik-cizgi { position: relative; padding-bottom: 8px; }
+.baslik-cizgi::after { content: ""; position: absolute; left: 0; bottom: 0; width: 48px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #2563eb, #7c3aed); }
+.baslik-link { color: inherit; text-decoration: none; }
+.baslik-link:hover { color: #a78bfa; }
+
+/* Tek yazı sayfası */
+.tam-yazi { border-color: rgba(255, 255, 255, 0.14); }
+.yazi-baslik { font-size: clamp(1.7rem, 5vw, 2.4rem); line-height: 1.2; margin: 8px 0 16px; }
+.geri { font-size: 0.9rem; text-decoration: none; color: #94a3b8; }
+.geri:hover { color: #e2e8f0; }
+.icerik .metin { font-size: 1.05rem; margin-bottom: 18px; }
+
+/* Satır içi kod ve kod bloğu */
+.satir-kod, .kod-blok code { font-family: "JetBrains Mono", "Fira Code", Consolas, monospace; }
+.satir-kod { background: rgba(124, 58, 237, 0.2); color: #ddd6fe; padding: 2px 7px; border-radius: 6px; font-size: 0.9em; }
+.kod-blok { margin: 0 0 18px; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.12); background: #0b1224; }
+.kod-ust {
+  display: flex; justify-content: space-between; align-items: center; padding: 8px 14px;
+  background: rgba(255, 255, 255, 0.05); border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.8rem; color: #94a3b8; text-transform: lowercase;
+}
+.kod-ust::before { content: ""; width: 54px; height: 10px; margin-right: 12px; flex: none;
+  background: radial-gradient(circle at 5px 5px, #ef4444 4px, transparent 5px), radial-gradient(circle at 25px 5px, #eab308 4px, transparent 5px), radial-gradient(circle at 45px 5px, #22c55e 4px, transparent 5px); }
+.kod-ust span { margin-right: auto; }
+.kopyala { padding: 3px 10px; font-size: 0.78rem; background: rgba(255, 255, 255, 0.1); }
+.kopyala:hover { background: rgba(255, 255, 255, 0.18); }
+.kod-blok pre { margin: 0; padding: 14px 16px; overflow-x: auto; }
+.kod-blok code { color: #e2e8f0; font-size: 0.92rem; line-height: 1.6; white-space: pre; }
 
 /* Yazı kartı */
 .yazi { padding: 0; overflow: hidden; }
