@@ -28,7 +28,8 @@ const SORULAR = [
 
 const app = express();
 app.use(express.json({ limit: "2mb" })); // resimler küçültülmüş base64 olarak gelir
-app.use(express.static("public"));
+// Arayüz dosyaları her istekte "değişti mi" diye sorulur (eski dosya önbellekte takılmasın).
+app.use(express.static("public", { setHeaders: (res) => res.set("Cache-Control", "no-cache") }));
 
 const client = new MongoClient(MONGO_URI);
 let kullanicilar; // "kullanicilar" koleksiyonu
