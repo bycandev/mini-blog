@@ -1,0 +1,94 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0; min-height: 100vh; color: #e2e8f0;
+  font-family: "Inter", sans-serif;
+  background: #020617;
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(37, 99, 235, 0.25), transparent 40%),
+    radial-gradient(circle at 85% 20%, rgba(124, 58, 237, 0.25), transparent 40%);
+  background-attachment: fixed;
+}
+h1, h2, h3 { font-family: "Space Grotesk", sans-serif; margin: 0; }
+a { color: #60a5fa; }
+
+/* Üst menü */
+.menu {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 24px;
+  background: rgba(2, 6, 23, 0.7); backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.logo {
+  font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 1.5rem; text-decoration: none;
+  background: linear-gradient(90deg, #2563eb, #7c3aed); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.menu-sag { display: flex; align-items: center; gap: 10px; }
+.profil-link { display: flex; align-items: center; gap: 8px; text-decoration: none; color: #e2e8f0; font-weight: 500; }
+
+.kap { max-width: 760px; margin: 0 auto; padding: 24px 16px 60px; }
+
+/* Kartlar ve form elemanları */
+.kart {
+  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(12px); border-radius: 16px; padding: 20px; margin-bottom: 16px;
+}
+input, textarea, select {
+  width: 100%; padding: 10px 12px; margin-bottom: 10px; border-radius: 10px; font: inherit;
+  color: #e2e8f0; background: rgba(2, 6, 23, 0.6); border: 1px solid rgba(255, 255, 255, 0.15);
+}
+select option { background: #0f172a; }
+input:focus, textarea:focus, select:focus { outline: 2px solid #2563eb; }
+textarea { resize: vertical; }
+textarea.buyuk { min-height: 380px; line-height: 1.6; }
+label.etiket { display: block; font-size: 0.85rem; color: #94a3b8; margin: 4px 0 6px; }
+
+button {
+  font: inherit; font-weight: 500; cursor: pointer; border: 0; border-radius: 10px;
+  padding: 9px 16px; color: #fff; background: linear-gradient(90deg, #2563eb, #7c3aed);
+}
+button.ikincil { background: rgba(255, 255, 255, 0.1); }
+button.tehlike { background: #b91c1c; }
+button.kucuk { padding: 6px 12px; font-size: 0.9rem; }
+
+.satir { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ara { justify-content: space-between; margin-bottom: 16px; }
+.bilgi { font-size: 0.85rem; color: #94a3b8; }
+.hata { color: #fca5a5; min-height: 1.2em; font-size: 0.9rem; margin: 6px 0 0; }
+.basari { color: #86efac; }
+
+/* Sekmeler (giriş / kayıt) */
+.sekmeler { display: flex; gap: 8px; margin-bottom: 16px; }
+.sekmeler button { background: rgba(255, 255, 255, 0.08); }
+.sekmeler button.aktif { background: linear-gradient(90deg, #2563eb, #7c3aed); }
+.dar { max-width: 440px; margin: 0 auto; }
+
+/* Profil resmi */
+.avatar { border-radius: 50%; object-fit: cover; flex: none; }
+.avatar-harf {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  border-radius: 50%; font-weight: 700; color: #fff;
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+}
+
+/* Yazı kartı */
+.yazi { padding: 0; overflow: hidden; }
+.yazi-ic { padding: 20px; }
+.kapak { display: block; width: 100%; aspect-ratio: 3 / 1; object-fit: cover; }
+.yazi h3 { font-size: 1.4rem; margin-bottom: 10px; }
+.yazar { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: #94a3b8; margin-bottom: 12px; }
+.metin { white-space: pre-wrap; line-height: 1.7; margin: 0 0 14px; overflow-wrap: anywhere; }
+.oylar { display: flex; gap: 8px; }
+.oy { background: rgba(255, 255, 255, 0.08); padding: 6px 14px; }
+.oy.secili-begeni { background: #15803d; }
+.oy.secili-dislike { background: #b91c1c; }
+
+/* Yazı editörü: kapak önizleme */
+.kapak-onizleme { width: 100%; aspect-ratio: 3 / 1; border-radius: 12px; object-fit: cover; margin-bottom: 10px; }
+
+/* Profil sayfası */
+.profil-ust { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.yazilarim-satir { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.yazilarim-satir img.kucuk-kapak { width: 120px; aspect-ratio: 3 / 1; object-fit: cover; border-radius: 8px; }
+.yazilarim-satir .bilgi-kutu { flex: 1; min-width: 180px; }

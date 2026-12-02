@@ -1,0 +1,379 @@
+// Mini Blog arayüzü: tek sayfa, adres çubuğundaki #/... kısmına göre sayfa çizilir.
+//   #/            akış (tüm yazılar)
+//   #/giris       giriş / kayıt / şifremi unuttum
+//   #/profil      profil resmi + yazılarım (düzenle / sil burada)
+//   #/yaz         yeni yazı        #/yaz/ID   yazıyı düzenle
+
+let token = localStorage.getItem("token");
+let ben = null; // giriş yapan kullanıcı: { kullaniciAdi, avatarVar }
+let avatarSurum = Date.now(); // profil resmi değişince tarayıcı önbelleğini yenilemek için
+
+const sayfa = document.getElementById("sayfa");
+
+// ---------- Yardımcılar ----------
+
+// Güvenli element oluşturma: metinler textContent gibi eklenir, HTML olarak yorumlanmaz.
+function el(etiket, ozellikler = {}, ...cocuklar) {
+  const e = document.createElement(etiket);
+  for (const [ad, deger] of Object.entries(ozellikler)) {
+    if (ad === "class") e.className = deger;
+    else if (ad.startsWith("on") || ad === "value") e[ad] = deger;
+    else e.setAttribute(ad, deger);
+  }
+  e.append(...cocuklar.filter((c) => c !== null && c !== false && c !== undefined));
+  return e;
+}
+
+// Sunucuya istek atar. Hata varsa mesajıyla birlikte Error fırlatır.
+async function api(yol, yontem = "GET", govde) {
+  const basliklar = { "Content-Type": "application/json" };
+  if (token) basliklar.Authorization = "Bearer " + token;
+  const yanit = await fetch(yol, {
+    method: yontem,
+    headers: basliklar,
+    body: govde !== undefined ? JSON.stringify(govde) : undefined,
+  });
+  const veri = await yanit.json().catch(() => ({}));
+  if (!yanit.ok) {
+    if (yanit.status === 401 && token) oturumuKapat(); // token süresi dolmuş olabilir
+    throw new Error(veri.hata || "Bir hata oluştu.");
+  }
+  return veri;
+}
+
+const tarihYaz = (t) => new Date(t).toLocaleString("tr-TR");
+
+// Profil resmi varsa resmi, yoksa adın baş harfini gösterir.
+function avatarCiz(ad, resimVar, boyut) {
+  if (resimVar) {
+    return el("img", {
+      class: "avatar", width: boyut, height: boyut, alt: ad,
+      src: `/api/kullanici/${encodeURIComponent(ad)}/avatar?v=${avatarSurum}`,
+    });
+  }
+  return el("span", { class: "avatar-harf", style: `width:${boyut}px;height:${boyut}px;font-size:${boyut * 0.45}px` },
+    ad[0].toLocaleUpperCase("tr"));
+}
+
+// Metindeki http/https adreslerini tıklanabilir link yapar.
+function linkliMetin(metin) {
+  const kutu = el("p", { class: "metin" });
+  metin.split(/(https?:\/\/[^\s]+)/g).forEach((parca, i) => {
+    if (i % 2 === 0) return kutu.append(parca); // çift sıralar normal metin, tek sıralar adres
+    const noktalama = (parca.match(/[.,;:!?)\]]+$/) || [""])[0]; // cümle sonu işaretini linke katma
+    const adres = parca.slice(0, parca.length - noktalama.length);
+    kutu.append(el("a", { href: adres, target: "_blank", rel: "noopener noreferrer nofollow" }, adres), noktalama);
+  });
+  return kutu;
+}
+
+// Seçilen resmi genişlik x yükseklik boyutuna kırpıp küçültür, JPEG data URL döndürür.
+function resimKucult(dosya, genislik, yukseklik) {
+  return new Promise((coz, reddet) => {
+    const resim = new Image();
+    resim.onload = () => {
+      const tuval = document.createElement("canvas");
+      tuval.width = genislik;
+      tuval.height = yukseklik;
+      const oran = Math.max(genislik / resim.width, yukseklik / resim.height); // alanı dolduracak kadar büyüt
+      const w = resim.width * oran, h = resim.height * oran;
+      tuval.getContext("2d").drawImage(resim, (genislik - w) / 2, (yukseklik - h) / 2, w, h);
+      URL.revokeObjectURL(resim.src);
+      coz(tuval.toDataURL("image/jpeg", 0.8));
+    };
+    resim.onerror = () => reddet(new Error("Resim okunamadı."));
+    resim.src = URL.createObjectURL(dosya);
+  });
+}
+
+// ---------- Oturum ----------
+
+async function benYukle() {
+  ben = token ? await api("/api/ben") : null;
+}
+
+function oturumuKapat() {
+  token = null;
+  ben = null;
+  localStorage.removeItem("token");
+  menuCiz();
+  if (location.hash !== "#/giris") location.hash = "#/giris";
+}
+
+function menuCiz() {
+  const sag = document.getElementById("menuSag");
+  sag.replaceChildren();
+  if (token && ben) {
+    sag.append(
+      el("a", { href: "#/profil", class: "profil-link" }, avatarCiz(ben.kullaniciAdi, ben.avatarVar, 32), ben.kullaniciAdi),
+      el("button", { class: "ikincil kucuk", onclick: oturumuKapat }, "Çıkış")
+    );
+  } else {
+    sag.append(el("button", { class: "kucuk", onclick: () => (location.hash = "#/giris") }, "Giriş yap"));
+  }
+}
+
+// ---------- Sayfa: giriş / kayıt / şifremi unuttum ----------
+
+async function girisSayfasi(mod = "giris", mesaj = "") {
+  if (token) { location.hash = "#/"; return; }
+  sayfa.replaceChildren();
+
+  const sekme = (yazi, hedef) =>
+    el("button", { class: mod === hedef ? "aktif" : "", onclick: () => girisSayfasi(hedef) }, yazi);
+  const hata = el("p", { class: "hata" });
+  const kart = el("section", { class: "kart dar" });
+  if (mod !== "unuttum") kart.append(el("div", { class: "sekmeler" }, sekme("Giriş yap", "giris"), sekme("Kayıt ol", "kayit")));
+  if (mesaj) kart.append(el("p", { class: "hata basari" }, mesaj));
+
+  if (mod === "giris") {
+    const ad = el("input", { placeholder: "Kullanıcı adı", autocomplete: "username" });
+    const parola = el("input", { type: "password", placeholder: "Parola", autocomplete: "current-password" });
+    kart.append(el("form", {
+      onsubmit: async (e) => {
+        e.preventDefault();
+        try {
+          const v = await api("/api/giris", "POST", { kullaniciAdi: ad.value, parola: parola.value });
+          token = v.token;
+          localStorage.setItem("token", token);
+          await benYukle();
+          menuCiz();
+          location.hash = "#/";
+        } catch (err) { hata.textContent = err.message; }
+      },
+    }, ad, parola, el("button", {}, "Giriş yap"),
+      el("button", { type: "button", class: "ikincil", style: "margin-left:8px", onclick: () => girisSayfasi("unuttum") }, "Şifremi unuttum"), hata));
+  }
+
+  if (mod === "kayit") {
+    const sorular = await api("/api/sorular");
+    const ad = el("input", { placeholder: "Kullanıcı adı (3-20 karakter)", autocomplete: "username" });
+    const parola = el("input", { type: "password", placeholder: "Parola (en az 6 karakter)", autocomplete: "new-password" });
+    const soru = el("select", {}, ...sorular.map((s, i) => el("option", { value: i }, s)));
+    const cevap = el("input", { placeholder: "Güvenlik sorusunun cevabı" });
+    kart.append(el("form", {
+      onsubmit: async (e) => {
+        e.preventDefault();
+        try {
+          const v = await api("/api/kayit", "POST", {
+            kullaniciAdi: ad.value, parola: parola.value, soruNo: soru.value, cevap: cevap.value,
+          });
+          girisSayfasi("giris", v.mesaj);
+        } catch (err) { hata.textContent = err.message; }
+      },
+    }, ad, parola, el("label", { class: "etiket" }, "Güvenlik sorusu (şifreni unutursan gerekecek)"), soru, cevap,
+      el("button", {}, "Kayıt ol"), hata));
+  }
+
+  if (mod === "unuttum") {
+    const ad = el("input", { placeholder: "Kullanıcı adın" });
+    const alan = el("div");
+    kart.append(el("h2", { style: "margin-bottom:12px" }, "Şifremi unuttum"), el("form", {
+      onsubmit: async (e) => {
+        e.preventDefault();
+        try {
+          const { soru } = await api("/api/guvenlik-sorusu/" + encodeURIComponent(ad.value.trim()));
+          hata.textContent = "";
+          const cevap = el("input", { placeholder: "Cevabın" });
+          const yeni = el("input", { type: "password", placeholder: "Yeni parola (en az 6 karakter)", autocomplete: "new-password" });
+          alan.replaceChildren(el("form", {
+            onsubmit: async (e2) => {
+              e2.preventDefault();
+              try {
+                const v = await api("/api/sifre-sifirla", "POST", { kullaniciAdi: ad.value.trim(), cevap: cevap.value, yeniParola: yeni.value });
+                girisSayfasi("giris", v.mesaj);
+              } catch (err) { hata.textContent = err.message; }
+            },
+          }, el("p", {}, "Güvenlik sorun: ", el("b", {}, soru)), cevap, yeni, el("button", {}, "Parolayı değiştir")));
+        } catch (err) { hata.textContent = err.message; }
+      },
+    }, ad, el("button", {}, "Devam"),
+      el("button", { type: "button", class: "ikincil", style: "margin-left:8px", onclick: () => girisSayfasi("giris") }, "Geri")), alan, hata);
+  }
+
+  sayfa.append(kart);
+}
+
+// ---------- Sayfa: akış ----------
+
+function yaziKarti(y) {
+  const kart = el("article", { class: "kart yazi" });
+
+  // Beğen / beğenme: aynı butona tekrar basınca oy geri alınır
+  const oyDugmesi = (tur, simge, sayi) =>
+    el("button", {
+      class: "oy" + (y.benimOyum === tur ? " secili-" + tur : ""),
+      onclick: async () => {
+        if (!token) { location.hash = "#/giris"; return; }
+        try {
+          const yeni = await api(`/api/yazilar/${y._id}/oy`, "POST", { oy: y.benimOyum === tur ? null : tur });
+          kart.replaceWith(yaziKarti(yeni));
+        } catch (err) { alert(err.message); }
+      },
+    }, `${simge} ${sayi}`);
+
+  kart.append(
+    y.kapakVar && el("img", { class: "kapak", alt: "", src: `/api/yazilar/${y._id}/kapak` }),
+    el("div", { class: "yazi-ic" },
+      el("h3", {}, y.baslik),
+      el("div", { class: "yazar" }, avatarCiz(y.yazar, y.yazarAvatarVar, 28), `${y.yazar} · ${tarihYaz(y.tarih)}`),
+      linkliMetin(y.icerik),
+      el("div", { class: "oylar" }, oyDugmesi("begeni", "👍", y.begeni), oyDugmesi("dislike", "👎", y.dislike))
+    )
+  );
+  return kart;
+}
+
+async function akisSayfasi() {
+  const liste = await api("/api/yazilar");
+  sayfa.append(el("div", { class: "satir ara" },
+    el("h2", {}, "Yazılar"),
+    token && el("button", { onclick: () => (location.hash = "#/yaz") }, "Yeni yazı")));
+  if (liste.length === 0) sayfa.append(el("p", { class: "bilgi" }, "Henüz yazı yok."));
+  liste.forEach((y) => sayfa.append(yaziKarti(y)));
+}
+
+// ---------- Sayfa: profil ve yazılarım ----------
+
+async function profilSayfasi() {
+  const dosya = el("input", { type: "file", accept: "image/*", style: "display:none" });
+  const hata = el("p", { class: "hata" });
+
+  dosya.onchange = async () => {
+    if (!dosya.files[0]) return;
+    try {
+      const avatar = await resimKucult(dosya.files[0], 256, 256);
+      await api("/api/ben/avatar", "PUT", { avatar });
+      await profilGuncellendi(true);
+    } catch (err) { hata.textContent = err.message; }
+  };
+  async function profilGuncellendi(var_) {
+    ben.avatarVar = var_;
+    avatarSurum = Date.now();
+    menuCiz();
+    yonlendir();
+  }
+
+  sayfa.append(el("section", { class: "kart" },
+    el("div", { class: "profil-ust" },
+      avatarCiz(ben.kullaniciAdi, ben.avatarVar, 96),
+      el("div", {},
+        el("h2", {}, ben.kullaniciAdi),
+        el("div", { class: "satir", style: "margin-top:10px" },
+          dosya,
+          el("button", { class: "kucuk", onclick: () => dosya.click() }, "Profil resmini değiştir"),
+          ben.avatarVar && el("button", {
+            class: "ikincil kucuk",
+            onclick: async () => { await api("/api/ben/avatar", "PUT", { avatar: null }); profilGuncellendi(false); },
+          }, "Kaldır")))),
+    hata));
+
+  // Yazılarım: düzenleme ve silme akışta değil, burada yapılır
+  const yazilarim = await api("/api/yazilarim");
+  sayfa.append(el("div", { class: "satir ara" },
+    el("h2", {}, "Yazılarım"),
+    el("button", { onclick: () => (location.hash = "#/yaz") }, "Yeni yazı")));
+  if (yazilarim.length === 0) sayfa.append(el("p", { class: "bilgi" }, "Henüz yazın yok."));
+
+  yazilarim.forEach((y) => {
+    sayfa.append(el("article", { class: "kart yazilarim-satir" },
+      y.kapakVar && el("img", { class: "kucuk-kapak", alt: "", src: `/api/yazilar/${y._id}/kapak` }),
+      el("div", { class: "bilgi-kutu" },
+        el("h3", {}, y.baslik),
+        el("div", { class: "bilgi" }, `${tarihYaz(y.tarih)} · 👍 ${y.begeni} · 👎 ${y.dislike}`)),
+      el("div", { class: "satir" },
+        el("button", { class: "ikincil kucuk", onclick: () => (location.hash = "#/yaz/" + y._id) }, "Düzenle"),
+        el("button", {
+          class: "tehlike kucuk",
+          onclick: async () => {
+            if (!confirm("Bu yazı silinsin mi?")) return;
+            try { await api("/api/yazilar/" + y._id, "DELETE"); yonlendir(); } catch (err) { alert(err.message); }
+          },
+        }, "Sil"))));
+  });
+}
+
+// ---------- Sayfa: yazı ekle / düzenle ----------
+
+async function yazSayfasi(id) {
+  let yazi = null;
+  if (id) {
+    yazi = await api("/api/yazilar/" + id);
+    if (yazi.yazar !== ben.kullaniciAdi) throw new Error("Bu yazı sana ait değil.");
+  }
+
+  // kapak: undefined = değişmedi, null = kaldırıldı, metin = yeni resim (data URL)
+  let kapak;
+  const baslik = el("input", { placeholder: "Başlık", value: yazi ? yazi.baslik : "" });
+  const icerik = el("textarea", { class: "buyuk", placeholder: "Yazını buraya yaz... (http:// ile başlayan adresler link olur)" });
+  icerik.value = yazi ? yazi.icerik : "";
+  const onizleme = el("img", { class: "kapak-onizleme", alt: "" });
+  const dosya = el("input", { type: "file", accept: "image/*", style: "display:none" });
+  const hata = el("p", { class: "hata" });
+
+  function onizlemeyiGuncelle() {
+    const mevcut = yazi && yazi.kapakVar && kapak === undefined ? `/api/yazilar/${yazi._id}/kapak?v=${Date.now()}` : "";
+    const adres = kapak || mevcut;
+    onizleme.style.display = adres ? "block" : "none";
+    if (adres) onizleme.src = adres;
+  }
+  dosya.onchange = async () => {
+    if (!dosya.files[0]) return;
+    try { kapak = await resimKucult(dosya.files[0], 1200, 400); onizlemeyiGuncelle(); }
+    catch (err) { hata.textContent = err.message; }
+  };
+  onizlemeyiGuncelle();
+
+  sayfa.append(el("section", { class: "kart" },
+    el("h2", { style: "margin-bottom:14px" }, yazi ? "Yazıyı düzenle" : "Yeni yazı"),
+    baslik,
+    el("label", { class: "etiket" }, "Kapak resmi (yatay, isteğe bağlı)"),
+    onizleme,
+    el("div", { class: "satir", style: "margin-bottom:12px" },
+      dosya,
+      el("button", { class: "ikincil kucuk", onclick: () => dosya.click() }, "Resim seç"),
+      el("button", { class: "ikincil kucuk", onclick: () => { kapak = null; onizlemeyiGuncelle(); } }, "Resmi kaldır")),
+    icerik,
+    el("div", { class: "satir" },
+      el("button", {
+        onclick: async () => {
+          const govde = { baslik: baslik.value, icerik: icerik.value };
+          if (kapak !== undefined) govde.kapak = kapak;
+          try {
+            if (yazi) await api("/api/yazilar/" + yazi._id, "PUT", govde);
+            else await api("/api/yazilar", "POST", govde);
+            location.hash = yazi ? "#/profil" : "#/";
+          } catch (err) { hata.textContent = err.message; }
+        },
+      }, yazi ? "Güncelle" : "Yayınla"),
+      el("button", { class: "ikincil", onclick: () => history.back() }, "Vazgeç")),
+    hata));
+}
+
+// ---------- Yönlendirme ----------
+
+async function yonlendir() {
+  const [, sayfaAdi, id] = (location.hash.replace(/^#/, "") || "/").split("/");
+  sayfa.replaceChildren();
+
+  // Giriş gerektiren sayfalar
+  if ((sayfaAdi === "profil" || sayfaAdi === "yaz") && !ben) { location.hash = "#/giris"; return; }
+
+  try {
+    if (sayfaAdi === "giris") await girisSayfasi();
+    else if (sayfaAdi === "profil") await profilSayfasi();
+    else if (sayfaAdi === "yaz") await yazSayfasi(id);
+    else await akisSayfasi();
+  } catch (err) {
+    sayfa.append(el("p", { class: "hata" }, err.message));
+  }
+  window.scrollTo(0, 0);
+}
+
+window.addEventListener("hashchange", yonlendir);
+
+(async function basla() {
+  try { await benYukle(); } catch { token = null; ben = null; localStorage.removeItem("token"); }
+  menuCiz();
+  yonlendir();
+})();

@@ -1,14 +1,19 @@
 # Mini Blog
 
-Express ve MongoDB ile yazılmış, kullanıcı kayıt/giriş sistemi olan basit bir blog uygulaması.
+Express ve MongoDB ile yazılmış, kullanıcı hesabı olan basit bir blog uygulaması.
 Nesne Tabanlı Programlama dersi proje ödevidir.
 
 ## Özellikler
 
-- Kayıt ol ve giriş yap (kullanıcı adı + parola)
-- Yazıları herkes okuyabilir
-- Giriş yapan kullanıcı yazı **ekleyebilir**
-- Yazıyı sadece **sahibi** güncelleyebilir veya silebilir
+- Kayıt ol ve giriş yap. Kayıtta bir **güvenlik sorusu** seçilir.
+- **Şifremi unuttum:** kullanıcı adı + güvenlik sorusunun cevabıyla yeni parola belirlenir.
+- Üst menüde blog adı, sağda profil resmi ve kullanıcı adı.
+- **Profil sayfası:** profil resmi ekleme/değiştirme/kaldırma ve kullanıcının kendi yazıları.
+- Yazı **ekleme, düzenleme ve silme** (düzenleme/silme profil sayfasından, sadece yazının sahibi).
+- Yazılara yatay **kapak resmi** eklenebilir.
+- Yazıdaki `http://` ve `https://` adresleri tıklanabilir link olur.
+- Yazılara **beğeni / beğenmeme** (her kullanıcının bir yazıda tek oyu vardır, tekrar basınca geri alınır).
+- Yazıları herkes okuyabilir, yazı yazmak ve oy vermek için giriş gerekir.
 
 ## Kullanılan teknolojiler
 
@@ -16,9 +21,11 @@ Nesne Tabanlı Programlama dersi proje ödevidir.
 |---|---|
 | express | Web sunucusu ve API |
 | mongodb | MongoDB resmi sürücüsü |
-| bcryptjs | Parolaları şifreleyip (hash) saklamak |
+| bcryptjs | Parola ve güvenlik cevabını şifreleyip (hash) saklamak |
 | jsonwebtoken | Giriş sonrası kimlik doğrulama (JWT token) |
 | dotenv | Gizli ayarları `.env` dosyasından okumak |
+
+Arayüz ayrı bir framework kullanmaz: `public/` klasöründeki düz HTML, CSS ve JavaScript'ten oluşur.
 
 ## Kurulum
 
@@ -29,22 +36,43 @@ Nesne Tabanlı Programlama dersi proje ödevidir.
 2. `.env.example` dosyasını `.env` adıyla kopyala ve doldur:
    - `MONGO_URI`: MongoDB Atlas (ücretsiz M0) veya yerel MongoDB bağlantı adresi
    - `JWT_SECRET`: Uzun, rastgele bir metin
+   - `PORT` (isteğe bağlı): varsayılan 3000
+   - `DB_NAME` (isteğe bağlı): varsayılan `miniblog`
 3. Çalıştır:
    ```bash
    npm start
    ```
 4. Tarayıcıda `http://localhost:3000` adresini aç.
 
+## Dosyalar
+
+| Dosya | Görevi |
+|---|---|
+| `server.js` | Express sunucusu, tüm API uçları, MongoDB işlemleri |
+| `public/index.html` | Sayfa iskeleti (üst menü + içerik alanı) |
+| `public/app.js` | Sayfalar (akış, giriş, profil, yazı editörü) ve API çağrıları |
+| `public/style.css` | Görünüm |
+
 ## API uçları
 
-| Yöntem | Uç | İşlev | Giriş gerekir mi |
+| Yöntem | Uç | İşlev | Giriş |
 |---|---|---|---|
-| POST | `/api/kayit` | Kayıt ol | Hayır |
+| GET | `/api/sorular` | Güvenlik soruları listesi | Hayır |
+| POST | `/api/kayit` | Kayıt ol (soru + cevap dahil) | Hayır |
 | POST | `/api/giris` | Giriş yap, token al | Hayır |
-| GET | `/api/yazilar` | Yazıları listele | Hayır |
+| GET | `/api/guvenlik-sorusu/:kullaniciAdi` | Kullanıcının güvenlik sorusu | Hayır |
+| POST | `/api/sifre-sifirla` | Cevap doğruysa yeni parola | Hayır |
+| GET | `/api/ben` | Giriş yapan kullanıcı bilgisi | Evet |
+| PUT | `/api/ben/avatar` | Profil resmini değiştir / kaldır | Evet |
+| GET | `/api/kullanici/:ad/avatar` | Profil resmi | Hayır |
+| GET | `/api/yazilar` | Tüm yazılar | Hayır |
+| GET | `/api/yazilarim` | Sadece kendi yazılarım | Evet |
+| GET | `/api/yazilar/:id` | Tek yazı | Hayır |
+| GET | `/api/yazilar/:id/kapak` | Kapak resmi | Hayır |
 | POST | `/api/yazilar` | Yazı ekle | Evet |
 | PUT | `/api/yazilar/:id` | Yazıyı güncelle (sadece sahibi) | Evet |
 | DELETE | `/api/yazilar/:id` | Yazıyı sil (sadece sahibi) | Evet |
+| POST | `/api/yazilar/:id/oy` | Beğen / beğenme / oyu geri al | Evet |
 
 Giriş gerektiren isteklerde `Authorization: Bearer <token>` başlığı gönderilir.
 
@@ -52,20 +80,25 @@ Giriş gerektiren isteklerde `Authorization: Bearer <token>` başlığı gönder
 
 Veritabanı adı `miniblog`, iki koleksiyon var:
 
-- `kullanicilar`: `{ kullaniciAdi, parolaHash }`
-- `yazilar`: `{ baslik, icerik, yazar, yazarId, tarih }`
+- `kullanicilar`: `{ kullaniciAdi, parolaHash, soruNo, cevapHash, avatar, avatarVar }`
+- `yazilar`: `{ baslik, icerik, kapak, kapakVar, yazar, yazarId, tarih, begenenler, dislikeEdenler }`
+
+Resimler küçültülüp base64 metin olarak MongoDB'de saklanır (ayrı dosya depolama gerekmez).
+Tarayıcıda yüklemeden önce canvas ile küçültülür: profil resmi 256x256, kapak 1200x400.
 
 ## Güvenlik notları
 
-- Parolalar düz metin olarak saklanmaz, `bcryptjs` ile hash'lenir.
+- Parolalar ve güvenlik cevapları düz metin saklanmaz, `bcryptjs` ile hash'lenir.
+- Şifre sıfırlamada tahmini önlemek için bir kullanıcı adına 15 dakikada en fazla 5 deneme hakkı vardır.
 - `.env` dosyası GitHub'a gönderilmez (`.gitignore`).
-- Ekrana yazılan içerik `textContent` ile basılır, bu yüzden HTML/script girilse çalışmaz.
+- Yazı içeriği HTML olarak değil metin olarak basılır, bu yüzden HTML/script girilse çalışmaz.
+  Linkler sadece `http/https` adreslerinden üretilir ve `rel="noopener"` ile açılır.
 - Güncelleme ve silme sorgusunda `yazarId` de filtrelenir; başkasının yazısı değiştirilemez.
 
 ## Yapay zeka kullanımı
 
-Bu projenin kodları, yapay zeka asistanı (Claude) yardımıyla hazırlanmıştır. Kodu inceledim, çalıştırıp
-test ettim ve mantığını açıklayabilirim.
+Bu projenin kodları, yapay zeka asistanı (Claude) yardımıyla hazırlanmıştır. Kodu inceledim,
+çalıştırıp test ettim ve mantığını açıklayabilirim.
 
 ## Geliştirici
 
