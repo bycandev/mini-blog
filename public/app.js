@@ -134,8 +134,8 @@ function menuCiz() {
     );
   } else {
     sag.append(
-      el("button", { class: "kucuk", onclick: () => (location.hash = "#/giris") }, "Giriş yap"),
-      el("button", { class: "ikincil kucuk", onclick: () => (location.hash = "#/giris/kayit") }, "Kayıt ol")
+      el("button", { class: "ikincil kucuk", onclick: () => (location.hash = "#/giris") }, "Giriş yap"),
+      el("button", { class: "kucuk vurgulu", onclick: () => (location.hash = "#/giris/kayit") }, "Kayıt ol")
     );
   }
 }

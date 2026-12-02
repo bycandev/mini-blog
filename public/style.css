@@ -74,6 +74,9 @@ a { color: #60a5fa; }
   background: rgba(2, 6, 23, 0.55); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1);
 }
 .kullanici-alani:empty { display: none; }
+/* Kayıt ol: dikkat çeken ana buton (parlayan gradient) */
+button.vurgulu { padding: 8px 18px; font-weight: 700; box-shadow: 0 4px 18px rgba(124, 58, 237, 0.55); transition: transform 0.15s, box-shadow 0.15s; }
+button.vurgulu:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(124, 58, 237, 0.7); }
 
 /* Sol alt köşede GitHub linki (kullanıcı kutusuyla aynı cam görünüm) */
 .github-link {
