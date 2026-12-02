@@ -133,7 +133,10 @@ function menuCiz() {
       el("button", { class: "ikincil kucuk", onclick: oturumuKapat }, "Çıkış")
     );
   } else {
-    sag.append(el("button", { class: "kucuk", onclick: () => (location.hash = "#/giris") }, "Giriş yap"));
+    sag.append(
+      el("button", { class: "kucuk", onclick: () => (location.hash = "#/giris") }, "Giriş yap"),
+      el("button", { class: "ikincil kucuk", onclick: () => (location.hash = "#/giris/kayit") }, "Kayıt ol")
+    );
   }
 }
 
@@ -290,6 +293,55 @@ async function yaziDetaySayfasi(id) {
 
 // ---------- Sayfa: profil ve yazılarım ----------
 
+// Hesap ayarları: şifre ve güvenlik sorusu değiştirme (ikisi de mevcut parolayı ister).
+function hesapAyarlari() {
+  const alan = el("div", { class: "ayar-alan" });
+  const mesaj = el("p", { class: "hata" });
+
+  // Ortak form: başlık + alanlar + kaydet/vazgeç. Başarılı olunca formu kapatıp mesaj gösterir.
+  function formAc(baslik, elemanlar, yol, govde) {
+    const hata = el("p", { class: "hata" });
+    mesaj.textContent = "";
+    alan.replaceChildren(el("form", {
+      onsubmit: async (e) => {
+        e.preventDefault();
+        try {
+          const v = await api(yol, "PUT", govde());
+          alan.replaceChildren();
+          mesaj.className = "hata basari";
+          mesaj.textContent = v.mesaj;
+        } catch (err) { hata.textContent = err.message; }
+      },
+    }, el("h3", {}, baslik), ...elemanlar,
+      el("div", { class: "satir" },
+        el("button", { class: "kucuk" }, "Kaydet"),
+        el("button", { type: "button", class: "ikincil kucuk", onclick: () => alan.replaceChildren() }, "Vazgeç")),
+      hata));
+  }
+
+  function parolaDegistir() {
+    const eski = el("input", { type: "password", placeholder: "Mevcut parola", autocomplete: "current-password" });
+    const yeni = el("input", { type: "password", placeholder: "Yeni parola (en az 6 karakter)", autocomplete: "new-password" });
+    formAc("Şifreyi değiştir", [eski, yeni], "/api/ben/parola", () => ({ eskiParola: eski.value, yeniParola: yeni.value }));
+  }
+
+  async function soruDegistir() {
+    const sorular = await api("/api/sorular");
+    const parola = el("input", { type: "password", placeholder: "Mevcut parola", autocomplete: "current-password" });
+    const soru = el("select", {}, ...sorular.map((s, i) => el("option", { value: i }, s)));
+    const cevap = el("input", { placeholder: "Yeni cevap" });
+    formAc("Güvenlik sorusunu değiştir", [parola, soru, cevap], "/api/ben/guvenlik",
+      () => ({ parola: parola.value, soruNo: soru.value, cevap: cevap.value }));
+  }
+
+  return el("section", { class: "kart" },
+    el("h3", { style: "margin-bottom:12px" }, "Hesap ayarları"),
+    el("div", { class: "satir" },
+      el("button", { class: "ikincil kucuk", onclick: parolaDegistir }, "Şifreyi değiştir"),
+      el("button", { class: "ikincil kucuk", onclick: soruDegistir }, "Güvenlik sorusunu değiştir")),
+    alan, mesaj);
+}
+
 async function profilSayfasi() {
   const dosya = el("input", { type: "file", accept: "image/*", style: "display:none" });
   const hata = el("p", { class: "hata" });
@@ -310,25 +362,37 @@ async function profilSayfasi() {
   }
 
   // Tam ad: boşluklu yazılabilir (ör. Muhammed Can Harmanşah). Giriş yine kullanıcı adıyla yapılır.
-  const adKutusu = el("input", { value: ben.gorunenAd, maxlength: "40", placeholder: "Ad Soyad" });
-  const adFormu = el("form", {
-    onsubmit: async (e) => {
-      e.preventDefault();
-      try {
-        const v = await api("/api/ben", "PUT", { gorunenAd: adKutusu.value });
-        ben.gorunenAd = v.gorunenAd;
-        menuCiz();
-        yonlendir();
-      } catch (err) { hata.textContent = err.message; }
-    },
-  }, adKutusu, el("button", { class: "kucuk" }, "Kaydet"));
+  // Normalde ad yazı olarak görünür; "Adı düzenle"ye basınca kutuya dönüşür.
+  const adAlani = el("div", { class: "ad-alani" });
+  function adiGoster() {
+    adAlani.replaceChildren(
+      el("h2", {}, ben.gorunenAd),
+      el("button", { class: "ikincil kucuk", onclick: adiDuzenle }, "Adı düzenle"));
+  }
+  function adiDuzenle() {
+    const kutu = el("input", { value: ben.gorunenAd, maxlength: "40", placeholder: "Ad Soyad" });
+    adAlani.replaceChildren(el("form", {
+      onsubmit: async (e) => {
+        e.preventDefault();
+        try {
+          const v = await api("/api/ben", "PUT", { gorunenAd: kutu.value });
+          ben.gorunenAd = v.gorunenAd;
+          menuCiz();
+          yonlendir();
+        } catch (err) { hata.textContent = err.message; }
+      },
+    }, kutu,
+      el("button", { class: "kucuk" }, "Kaydet"),
+      el("button", { type: "button", class: "ikincil kucuk", onclick: adiGoster }, "Vazgeç")));
+    kutu.focus();
+  }
+  adiGoster();
 
   sayfa.append(el("section", { class: "kart" },
     el("div", { class: "profil-ust" },
       avatarCiz(ben.gorunenAd, ben.avatarVar, 110, ben.kullaniciAdi),
-      el("h2", {}, ben.gorunenAd),
+      adAlani,
       el("div", { class: "bilgi" }, "@" + ben.kullaniciAdi),
-      adFormu,
       el("div", { class: "satir", style: "justify-content:center" },
         dosya,
         el("button", { class: "ikincil kucuk", onclick: () => dosya.click() }, "Profil resmini değiştir"),
@@ -337,6 +401,8 @@ async function profilSayfasi() {
           onclick: async () => { await api("/api/ben/avatar", "PUT", { avatar: null }); profilGuncellendi(false); },
         }, "Kaldır")),
       hata)));
+
+  sayfa.append(hesapAyarlari());
 
   // Yazılarım: düzenleme ve silme akışta değil, burada yapılır
   const yazilarim = await api("/api/yazilarim");
@@ -443,7 +509,7 @@ async function yonlendir() {
   if ((sayfaAdi === "profil" || sayfaAdi === "yaz") && !ben) { location.hash = "#/giris"; return; }
 
   try {
-    if (sayfaAdi === "giris") await girisSayfasi();
+    if (sayfaAdi === "giris") await girisSayfasi(id === "kayit" ? "kayit" : "giris");
     else if (sayfaAdi === "profil") await profilSayfasi();
     else if (sayfaAdi === "yaz") await yazSayfasi(id);
     else if (sayfaAdi === "yazi") await yaziSayfasi(id);

@@ -231,6 +231,40 @@ app.put("/api/ben/avatar", girisGerekli, async (req, res) => {
   res.json({ mesaj: avatar ? "Profil resmi güncellendi." : "Profil resmi kaldırıldı." });
 });
 
+// Giriş yapmış kullanıcıyı ve mevcut parolasını doğrular (parola/güvenlik sorusu değişikliği öncesi).
+// Yanlış parolada 401 yerine 403 döner; 401 "oturum bitti" anlamına gelir.
+async function parolaDogrula(req, res, parola) {
+  const k = await kullanicilar.findOne({ _id: new ObjectId(req.kullanici.id) });
+  if (!k || !(await bcrypt.compare(parola || "", k.parolaHash))) {
+    res.status(403).json({ hata: "Mevcut parola yanlış." });
+    return null;
+  }
+  return k;
+}
+
+// Parolayı değiştir
+app.put("/api/ben/parola", girisGerekli, async (req, res) => {
+  const k = await parolaDogrula(req, res, req.body.eskiParola);
+  if (!k) return;
+  if ((req.body.yeniParola || "").length < 6) return res.status(400).json({ hata: "Yeni parola en az 6 karakter olmalı." });
+  await kullanicilar.updateOne({ _id: k._id }, { $set: { parolaHash: await bcrypt.hash(req.body.yeniParola, 10) } });
+  res.json({ mesaj: "Parolan değişti." });
+});
+
+// Güvenlik sorusunu ve cevabını değiştir
+app.put("/api/ben/guvenlik", girisGerekli, async (req, res) => {
+  const k = await parolaDogrula(req, res, req.body.parola);
+  if (!k) return;
+  const soruNo = Number(req.body.soruNo);
+  const cevap = cevapDuzelt(req.body.cevap);
+  if (!Number.isInteger(soruNo) || soruNo < 0 || soruNo >= SORULAR.length) {
+    return res.status(400).json({ hata: "Bir güvenlik sorusu seçmelisin." });
+  }
+  if (cevap.length < 2) return res.status(400).json({ hata: "Güvenlik sorusunu cevaplamalısın." });
+  await kullanicilar.updateOne({ _id: k._id }, { $set: { soruNo, cevapHash: await bcrypt.hash(cevap, 10) } });
+  res.json({ mesaj: "Güvenlik sorun güncellendi." });
+});
+
 app.get("/api/kullanici/:ad/avatar", async (req, res) => {
   const k = await kullanicilar.findOne({ kullaniciAdi: req.params.ad });
   if (!k || !k.avatar) return res.status(404).end();

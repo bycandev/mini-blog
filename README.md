@@ -7,8 +7,10 @@ Nesne Tabanlı Programlama dersi proje ödevidir.
 
 - Kayıt ol ve giriş yap. Kayıtta bir **güvenlik sorusu** seçilir.
 - **Şifremi unuttum:** kullanıcı adı + güvenlik sorusunun cevabıyla yeni parola belirlenir.
+- **Hesap ayarları:** mevcut parola girilerek şifre ve güvenlik sorusu değiştirilebilir.
+- Giriş yap / Kayıt ol butonları manşetin sağ alt köşesindedir.
 - Üst menü çubuğu yok: blog adı ve altında profil resmi + tam ad ortalanmış durur.
-- **Profil sayfası:** profil resmi ekleme/değiştirme/kaldırma, boşluklu **tam ad** yazabilme (giriş yine kullanıcı adıyla) ve kullanıcının kendi yazıları.
+- **Profil sayfası:** profil resmi ekleme/değiştirme/kaldırma, boşluklu **tam ad** ("Adı düzenle" ile değiştirilir, giriş yine kullanıcı adıyla) ve kullanıcının kendi yazıları.
 - Yazı **ekleme, düzenleme ve silme** (düzenleme/silme profil sayfasından, sadece yazının sahibi).
 - Yazılara yatay **kapak resmi** eklenebilir.
 - **Akışta kısa kartlar:** kapak, başlık, kısa özet ve yazar görünür; karta tıklayınca yazının tamamı açılır.
@@ -66,6 +68,8 @@ Arayüz ayrı bir framework kullanmaz: `public/` klasöründeki düz HTML, CSS v
 | POST | `/api/sifre-sifirla` | Cevap doğruysa yeni parola | Hayır |
 | GET | `/api/ben` | Giriş yapan kullanıcı bilgisi | Evet |
 | PUT | `/api/ben` | Tam adı değiştir | Evet |
+| PUT | `/api/ben/parola` | Şifreyi değiştir (mevcut parola gerekir) | Evet |
+| PUT | `/api/ben/guvenlik` | Güvenlik sorusunu değiştir (mevcut parola gerekir) | Evet |
 | PUT | `/api/ben/avatar` | Profil resmini değiştir / kaldır | Evet |
 | GET | `/api/kullanici/:ad/avatar` | Profil resmi | Hayır |
 | GET | `/api/yazilar` | Tüm yazılar | Hayır |
