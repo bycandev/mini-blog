@@ -44,11 +44,12 @@ async function api(yol, yontem = "GET", govde) {
 const tarihYaz = (t) => new Date(t).toLocaleString("tr-TR");
 
 // Profil resmi varsa resmi, yoksa adın baş harfini gösterir.
-function avatarCiz(ad, resimVar, boyut) {
+// ad: ekranda görünen ad (baş harf için), kullaniciAdi: resmi bulmak için.
+function avatarCiz(ad, resimVar, boyut, kullaniciAdi) {
   if (resimVar) {
     return el("img", {
       class: "avatar", width: boyut, height: boyut, alt: ad,
-      src: `/api/kullanici/${encodeURIComponent(ad)}/avatar?v=${avatarSurum}`,
+      src: `/api/kullanici/${encodeURIComponent(kullaniciAdi)}/avatar?v=${avatarSurum}`,
     });
   }
   return el("span", { class: "avatar-harf", style: `width:${boyut}px;height:${boyut}px;font-size:${boyut * 0.45}px` },
@@ -105,7 +106,7 @@ function menuCiz() {
   sag.replaceChildren();
   if (token && ben) {
     sag.append(
-      el("a", { href: "#/profil", class: "profil-link" }, avatarCiz(ben.kullaniciAdi, ben.avatarVar, 32), ben.kullaniciAdi),
+      el("a", { href: "#/profil", class: "profil-link" }, avatarCiz(ben.gorunenAd, ben.avatarVar, 36, ben.kullaniciAdi), ben.gorunenAd),
       el("button", { class: "ikincil kucuk", onclick: oturumuKapat }, "Çıkış")
     );
   } else {
@@ -216,7 +217,7 @@ function yaziKarti(y) {
     y.kapakVar && el("img", { class: "kapak", alt: "", src: `/api/yazilar/${y._id}/kapak` }),
     el("div", { class: "yazi-ic" },
       el("h3", {}, y.baslik),
-      el("div", { class: "yazar" }, avatarCiz(y.yazar, y.yazarAvatarVar, 28), `${y.yazar} · ${tarihYaz(y.tarih)}`),
+      el("div", { class: "yazar" }, avatarCiz(y.yazarAd, y.yazarAvatarVar, 28, y.yazar), `${y.yazarAd} · ${tarihYaz(y.tarih)}`),
       linkliMetin(y.icerik),
       el("div", { class: "oylar" }, oyDugmesi("begeni", "👍", y.begeni), oyDugmesi("dislike", "👎", y.dislike))
     )
@@ -254,19 +255,34 @@ async function profilSayfasi() {
     yonlendir();
   }
 
+  // Tam ad: boşluklu yazılabilir (ör. Muhammed Can Harmanşah). Giriş yine kullanıcı adıyla yapılır.
+  const adKutusu = el("input", { value: ben.gorunenAd, maxlength: "40", placeholder: "Ad Soyad" });
+  const adFormu = el("form", {
+    onsubmit: async (e) => {
+      e.preventDefault();
+      try {
+        const v = await api("/api/ben", "PUT", { gorunenAd: adKutusu.value });
+        ben.gorunenAd = v.gorunenAd;
+        menuCiz();
+        yonlendir();
+      } catch (err) { hata.textContent = err.message; }
+    },
+  }, adKutusu, el("button", { class: "kucuk" }, "Kaydet"));
+
   sayfa.append(el("section", { class: "kart" },
     el("div", { class: "profil-ust" },
-      avatarCiz(ben.kullaniciAdi, ben.avatarVar, 96),
-      el("div", {},
-        el("h2", {}, ben.kullaniciAdi),
-        el("div", { class: "satir", style: "margin-top:10px" },
-          dosya,
-          el("button", { class: "kucuk", onclick: () => dosya.click() }, "Profil resmini değiştir"),
-          ben.avatarVar && el("button", {
-            class: "ikincil kucuk",
-            onclick: async () => { await api("/api/ben/avatar", "PUT", { avatar: null }); profilGuncellendi(false); },
-          }, "Kaldır")))),
-    hata));
+      avatarCiz(ben.gorunenAd, ben.avatarVar, 110, ben.kullaniciAdi),
+      el("h2", {}, ben.gorunenAd),
+      el("div", { class: "bilgi" }, "@" + ben.kullaniciAdi),
+      adFormu,
+      el("div", { class: "satir", style: "justify-content:center" },
+        dosya,
+        el("button", { class: "ikincil kucuk", onclick: () => dosya.click() }, "Profil resmini değiştir"),
+        ben.avatarVar && el("button", {
+          class: "ikincil kucuk",
+          onclick: async () => { await api("/api/ben/avatar", "PUT", { avatar: null }); profilGuncellendi(false); },
+        }, "Kaldır")),
+      hata)));
 
   // Yazılarım: düzenleme ve silme akışta değil, burada yapılır
   const yazilarim = await api("/api/yazilarim");

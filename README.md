@@ -7,8 +7,8 @@ Nesne Tabanlı Programlama dersi proje ödevidir.
 
 - Kayıt ol ve giriş yap. Kayıtta bir **güvenlik sorusu** seçilir.
 - **Şifremi unuttum:** kullanıcı adı + güvenlik sorusunun cevabıyla yeni parola belirlenir.
-- Üst menüde blog adı, sağda profil resmi ve kullanıcı adı.
-- **Profil sayfası:** profil resmi ekleme/değiştirme/kaldırma ve kullanıcının kendi yazıları.
+- Üst menü çubuğu yok: blog adı ve altında profil resmi + tam ad ortalanmış durur.
+- **Profil sayfası:** profil resmi ekleme/değiştirme/kaldırma, boşluklu **tam ad** yazabilme (giriş yine kullanıcı adıyla) ve kullanıcının kendi yazıları.
 - Yazı **ekleme, düzenleme ve silme** (düzenleme/silme profil sayfasından, sadece yazının sahibi).
 - Yazılara yatay **kapak resmi** eklenebilir.
 - Yazıdaki `http://` ve `https://` adresleri tıklanabilir link olur.
@@ -63,6 +63,7 @@ Arayüz ayrı bir framework kullanmaz: `public/` klasöründeki düz HTML, CSS v
 | GET | `/api/guvenlik-sorusu/:kullaniciAdi` | Kullanıcının güvenlik sorusu | Hayır |
 | POST | `/api/sifre-sifirla` | Cevap doğruysa yeni parola | Hayır |
 | GET | `/api/ben` | Giriş yapan kullanıcı bilgisi | Evet |
+| PUT | `/api/ben` | Tam adı değiştir | Evet |
 | PUT | `/api/ben/avatar` | Profil resmini değiştir / kaldır | Evet |
 | GET | `/api/kullanici/:ad/avatar` | Profil resmi | Hayır |
 | GET | `/api/yazilar` | Tüm yazılar | Hayır |
@@ -80,7 +81,7 @@ Giriş gerektiren isteklerde `Authorization: Bearer <token>` başlığı gönder
 
 Veritabanı adı `miniblog`, iki koleksiyon var:
 
-- `kullanicilar`: `{ kullaniciAdi, parolaHash, soruNo, cevapHash, avatar, avatarVar }`
+- `kullanicilar`: `{ kullaniciAdi, parolaHash, gorunenAd, soruNo, cevapHash, avatar, avatarVar }`
 - `yazilar`: `{ baslik, icerik, kapak, kapakVar, yazar, yazarId, tarih, begenenler, dislikeEdenler }`
 
 Resimler küçültülüp base64 metin olarak MongoDB'de saklanır (ayrı dosya depolama gerekmez).

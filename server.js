@@ -90,8 +90,9 @@ function denemeHakki(ad) {
 // (beğenenlerin listesi yerine sayıları, kapak resmi yerine var/yok bilgisi gönderilir).
 async function yazilariHazirla(liste, kullanici) {
   const idler = [...new Set(liste.map((y) => y.yazarId))].map((id) => new ObjectId(id));
-  const yazarlar = await kullanicilar.find({ _id: { $in: idler } }, { projection: { avatarVar: 1 } }).toArray();
+  const yazarlar = await kullanicilar.find({ _id: { $in: idler } }, { projection: { avatarVar: 1, gorunenAd: 1 } }).toArray();
   const avatarluYazarlar = new Set(yazarlar.filter((u) => u.avatarVar).map((u) => u._id.toString()));
+  const gorunenAdlar = new Map(yazarlar.map((u) => [u._id.toString(), u.gorunenAd]));
 
   return liste.map((y) => {
     const begenenler = y.begenenler || [];
@@ -104,7 +105,8 @@ async function yazilariHazirla(liste, kullanici) {
       baslik: y.baslik,
       icerik: y.icerik,
       kapakVar: !!y.kapakVar,
-      yazar: y.yazar,
+      yazar: y.yazar, // kullanıcı adı (sahiplik kontrolü için)
+      yazarAd: gorunenAdlar.get(y.yazarId) || y.yazar, // ekranda gösterilen tam ad
       yazarAvatarVar: avatarluYazarlar.has(y.yazarId),
       tarih: y.tarih,
       begeni: begenenler.length,
@@ -193,7 +195,17 @@ app.post("/api/sifre-sifirla", async (req, res) => {
 app.get("/api/ben", girisGerekli, async (req, res) => {
   const k = await kullanicilar.findOne({ _id: new ObjectId(req.kullanici.id) });
   if (!k) return res.status(401).json({ hata: "Kullanıcı bulunamadı." });
-  res.json({ kullaniciAdi: k.kullaniciAdi, avatarVar: !!k.avatarVar });
+  res.json({ kullaniciAdi: k.kullaniciAdi, gorunenAd: k.gorunenAd || k.kullaniciAdi, avatarVar: !!k.avatarVar });
+});
+
+// Tam adı değiştir (boşluk ve Türkçe karakter serbest, en fazla 40 karakter)
+app.put("/api/ben", girisGerekli, async (req, res) => {
+  const gorunenAd = (req.body.gorunenAd || "").trim().replace(/\s+/g, " ");
+  if (gorunenAd.length < 2 || gorunenAd.length > 40) {
+    return res.status(400).json({ hata: "Ad 2-40 karakter arasında olmalı." });
+  }
+  await kullanicilar.updateOne({ _id: new ObjectId(req.kullanici.id) }, { $set: { gorunenAd } });
+  res.json({ gorunenAd });
 });
 
 // Profil resmini değiştir (avatar: data URL) ya da kaldır (avatar: null)

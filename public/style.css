@@ -12,19 +12,13 @@ body {
 h1, h2, h3 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 a { color: #60a5fa; }
 
-/* Üst menü */
-.menu {
-  position: sticky; top: 0; z-index: 10;
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 12px 24px;
-  background: rgba(2, 6, 23, 0.7); backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
+/* Üst alan: menü çubuğu yok, her şey ortada */
+.ust { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 16px 8px; text-align: center; }
 .logo {
-  font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 1.5rem; text-decoration: none;
+  font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 2rem; text-decoration: none;
   background: linear-gradient(90deg, #2563eb, #7c3aed); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-.menu-sag { display: flex; align-items: center; gap: 10px; }
+.kullanici-alani { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
 .profil-link { display: flex; align-items: center; gap: 8px; text-decoration: none; color: #e2e8f0; font-weight: 500; }
 
 .kap { max-width: 760px; margin: 0 auto; padding: 24px 16px 60px; }
@@ -88,7 +82,10 @@ button.kucuk { padding: 6px 12px; font-size: 0.9rem; }
 .kapak-onizleme { width: 100%; aspect-ratio: 3 / 1; border-radius: 12px; object-fit: cover; margin-bottom: 10px; }
 
 /* Profil sayfası */
-.profil-ust { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.profil-ust { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.profil-ust h2 { font-size: 1.6rem; }
+.profil-ust form { display: flex; gap: 8px; width: 100%; max-width: 380px; }
+.profil-ust form input { margin-bottom: 0; text-align: center; }
 .yazilarim-satir { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
 .yazilarim-satir img.kucuk-kapak { width: 120px; aspect-ratio: 3 / 1; object-fit: cover; border-radius: 8px; }
 .yazilarim-satir .bilgi-kutu { flex: 1; min-width: 180px; }
