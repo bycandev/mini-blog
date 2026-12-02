@@ -74,11 +74,24 @@ a { color: #60a5fa; }
   background: rgba(2, 6, 23, 0.55); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1);
 }
 .kullanici-alani:empty { display: none; }
+
+/* Sol alt köşede GitHub linki (kullanıcı kutusuyla aynı cam görünüm) */
+.github-link {
+  position: absolute; left: 20px; bottom: 18px; z-index: 2;
+  display: flex; align-items: center; gap: 10px; padding: 7px 14px 7px 10px;
+  border-radius: 14px; text-decoration: none; color: #e2e8f0; font-weight: 500; font-size: 0.9rem; line-height: 1.2;
+  background: rgba(2, 6, 23, 0.55); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: border-color 0.2s, transform 0.2s;
+}
+.github-link:hover { border-color: rgba(167, 139, 250, 0.7); transform: translateY(-2px); }
+.github-link span { display: flex; flex-direction: column; }
+.github-link small { font-size: 0.72rem; font-weight: 400; color: #94a3b8; }
 @media (max-width: 560px) {
   .kullanici-alani { position: static; margin-top: 10px; justify-content: center; }
   .manset { padding: 30px 20px; flex-direction: column; gap: 18px; }
   .manset-sol { flex-direction: column; gap: 12px; }
   .manset-bilgi { padding-left: 0; border-left: 0; }
+  .github-link { position: static; width: fit-content; margin: 10px auto 0; }
 }
 @media (max-width: 760px) { .manset { padding-left: 28px; padding-right: 28px; } .manset-bilgi { gap: 16px; padding-left: 18px; } }
 .profil-link { display: flex; align-items: center; gap: 8px; text-decoration: none; color: #e2e8f0; font-weight: 500; }
