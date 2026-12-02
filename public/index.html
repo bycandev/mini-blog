@@ -7,13 +7,14 @@
   <link rel="icon" type="image/svg+xml" href="logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=4" />
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
   <!-- Üst alan: logo manşeti (ortada) ve altında kullanıcı. Menü çubuğu yok. -->
   <header class="ust">
    <div class="manset-kutu">
     <a href="#/" class="manset" aria-label="Mini Blog ana sayfa">
+     <span class="manset-sol">
       <!-- Logo: gradient kare + M harfi + yanıp sönen imleç (logo.svg ile aynı) -->
       <svg class="manset-logo" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
         <defs>
@@ -30,6 +31,9 @@
         <span class="manset-ad">Mini<span class="gradient">Blog</span></span>
         <span class="manset-slogan">Yaz. Paylaş. Kodunu göster.</span>
       </span>
+     </span>
+     <!-- Karşı tarafta kısa bilgiler (app.js doldurur) -->
+     <span id="mansetBilgi" class="manset-bilgi"></span>
     </a>
     <!-- Giriş/kayıt butonları ya da kullanıcı: manşetin sağ alt köşesinde -->
     <div id="menuSag" class="kullanici-alani"></div>
@@ -39,6 +43,6 @@
   <!-- Sayfa içeriği app.js tarafından buraya çizilir -->
   <main id="sayfa" class="kap"></main>
 
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

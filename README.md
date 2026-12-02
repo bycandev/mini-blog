@@ -8,7 +8,7 @@ Nesne Tabanlı Programlama dersi proje ödevidir.
 - Kayıt ol ve giriş yap. Kayıtta bir **güvenlik sorusu** seçilir.
 - **Şifremi unuttum:** kullanıcı adı + güvenlik sorusunun cevabıyla yeni parola belirlenir.
 - **Hesap ayarları:** mevcut parola girilerek şifre ve güvenlik sorusu değiştirilebilir.
-- Giriş yap / Kayıt ol butonları manşetin sağ alt köşesindedir.
+- Giriş yap / Kayıt ol butonları manşetin sağ alt köşesindedir; manşetin sağında yazı, yazar ve beğeni sayıları görünür.
 - Üst menü çubuğu yok: blog adı ve altında profil resmi + tam ad ortalanmış durur.
 - **Profil sayfası:** profil resmi ekleme/değiştirme/kaldırma, boşluklu **tam ad** ("Adı düzenle" ile değiştirilir, giriş yine kullanıcı adıyla) ve kullanıcının kendi yazıları.
 - Yazı **ekleme, düzenleme ve silme** (düzenleme/silme profil sayfasından, sadece yazının sahibi).
@@ -72,6 +72,7 @@ Arayüz ayrı bir framework kullanmaz: `public/` klasöründeki düz HTML, CSS v
 | PUT | `/api/ben/guvenlik` | Güvenlik sorusunu değiştir (mevcut parola gerekir) | Evet |
 | PUT | `/api/ben/avatar` | Profil resmini değiştir / kaldır | Evet |
 | GET | `/api/kullanici/:ad/avatar` | Profil resmi | Hayır |
+| GET | `/api/istatistik` | Yazı, yazar ve toplam beğeni sayısı | Hayır |
 | GET | `/api/yazilar` | Tüm yazılar | Hayır |
 | GET | `/api/yazilarim` | Sadece kendi yazılarım | Evet |
 | GET | `/api/yazilar/:id` | Tek yazı | Hayır |

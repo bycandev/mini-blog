@@ -499,11 +499,22 @@ async function yazSayfasi(id) {
     hata));
 }
 
+// ---------- Manşetteki kısa bilgiler ----------
+
+async function bilgileriYukle() {
+  try {
+    const s = await api("/api/istatistik");
+    const oge = (sayi, etiket) => el("div", { class: "bilgi-oge" }, el("b", {}, String(sayi)), el("span", {}, etiket));
+    document.getElementById("mansetBilgi").replaceChildren(oge(s.yazi, "yazı"), oge(s.yazar, "yazar"), oge(s.begeni, "beğeni"));
+  } catch { document.getElementById("mansetBilgi").replaceChildren(); } // alınamazsa bu alan gizli kalır
+}
+
 // ---------- Yönlendirme ----------
 
 async function yonlendir() {
   const [, sayfaAdi, id] = (location.hash.replace(/^#/, "") || "/").split("/");
   sayfa.replaceChildren();
+  bilgileriYukle(); // sayılar her sayfa değişiminde tazelenir
 
   // Giriş gerektiren sayfalar
   if ((sayfaAdi === "profil" || sayfaAdi === "yaz") && !ben) { location.hash = "#/giris"; return; }

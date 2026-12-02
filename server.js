@@ -273,6 +273,19 @@ app.get("/api/kullanici/:ad/avatar", async (req, res) => {
 
 // ---------- Yazılar ----------
 
+// Manşette gösterilen kısa bilgiler: yazı, yazar ve toplam beğeni sayısı
+app.get("/api/istatistik", async (req, res) => {
+  const [s] = await yazilar.aggregate([{
+    $group: {
+      _id: null,
+      yazi: { $sum: 1 },
+      yazarlar: { $addToSet: "$yazarId" },
+      begeni: { $sum: { $size: { $ifNull: ["$begenenler", []] } } },
+    },
+  }]).toArray();
+  res.json({ yazi: s ? s.yazi : 0, yazar: s ? s.yazarlar.length : 0, begeni: s ? s.begeni : 0 });
+});
+
 // Tüm yazılar (herkes görebilir)
 app.get("/api/yazilar", girisOpsiyonel, async (req, res) => {
   const liste = await yazilar.find({}, LISTE_ALANLARI).sort({ tarih: -1 }).toArray();
